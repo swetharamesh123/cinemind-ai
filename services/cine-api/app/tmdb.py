@@ -81,6 +81,7 @@ def normalize_movie(raw: dict) -> dict:
         "overview": raw.get("overview") or None,
         "rating": round(float(rating), 1) if rating is not None else None,
         "poster_url": f"{IMAGE_BASE}{poster_path}" if poster_path else None,
+        "backdrop_url": f"https://image.tmdb.org/t/p/w1280{raw['backdrop_path']}" if raw.get("backdrop_path") else None,
         "language": raw.get("original_language") or None,
     }
 
@@ -190,3 +191,24 @@ def enrich_movie(title: str, year: int | None = None) -> dict:
     }
     _cache[cache_key] = enrichment
     return enrichment
+
+
+def home_rows(limit: int = 18) -> dict:
+    """Trending + Indian-cinema rows for the Netflix-style home page."""
+    if not is_connected():
+        return {"connected": False, "available": False,
+                "message": NOT_CONNECTED_MESSAGE, "trending": [], "indian": []}
+    try:
+        trending = _get("/trending/movie/week", {"page": 1})
+        indian = _get("/discover/movie", {
+            "sort_by": "popularity.desc", "include_adult": "false", "page": 1,
+            "with_original_language": "hi|ta|te|ml|kn|mr", "region": "IN",
+            "vote_count.gte": 50})
+    except Exception:
+        log.warning("TMDB home rows failed (details withheld: may contain credentials)")
+        return {"connected": True, "available": False,
+                "message": UNAVAILABLE_MESSAGE, "trending": [], "indian": []}
+    norm = lambda rows: [normalize_movie(r) for r in rows[:limit] if r.get("poster_path")]
+    return {"connected": True, "available": True, "message": None,
+            "trending": norm(trending.get("results", [])),
+            "indian": norm(indian.get("results", []))}
