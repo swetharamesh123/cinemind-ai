@@ -184,6 +184,9 @@ def evals_run(db:Session=Depends(get_db),user:User=Depends(current_user)):
 def evals_latest(db:Session=Depends(get_db),user:User=Depends(current_user)):
     row=db.query(EvalRun).order_by(EvalRun.id.desc()).first()
     return json.loads(row.summary) if row else {"total":0,"passed":0,"pass_rate":0,"results":[],"by_category":{}}
+@app.get("/api/tmdb/home")
+def tmdb_home():
+    return tmdb.home_rows()
 @app.get("/api/tmdb/search")
 def tmdb_search(q:str):
     """Live TMDB search (normalized). connected:false when no key is set."""
