@@ -64,7 +64,7 @@ export async function streamRecommend(
 }
 export interface TmdbSearchResult {
   tmdb_id: number; title: string; year: number | null; overview: string | null;
-  rating: number | null; poster_url: string | null; language: string | null;
+  rating: number | null; poster_url: string | null; backdrop_url?: string | null; language: string | null;
 }
 export interface TmdbProvider { name: string; type: "flatrate" | "rent" | "buy"; }
 export interface TmdbEnrichment {
@@ -95,4 +95,12 @@ export function formatProviders(providers: TmdbProvider[]): string {
 export function posterGradient(id: string): string {
   let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
   return `linear-gradient(150deg, hsl(${h} 70% 32%), hsl(${(h + 60) % 360} 75% 16%) 70%)`;
+}
+
+export interface TmdbHomeResponse {
+  connected: boolean; available: boolean; message: string | null;
+  trending: TmdbSearchResult[]; indian: TmdbSearchResult[];
+}
+export function fetchTmdbHome(): Promise<TmdbHomeResponse> {
+  return api<TmdbHomeResponse>(`/api/tmdb/home`);
 }
